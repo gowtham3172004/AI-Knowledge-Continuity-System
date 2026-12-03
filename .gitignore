@@ -1,68 +1,36 @@
-# Environment variables (git ignored)
+# secrets / local config
 .env
+.env.*
+!.env.example
 
-# Python
+# python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-
-# Virtual environments
-venv/
-ENV/
-env/
 .venv/
-
-# IDE
-.idea/
-*.swp
-*.swo
-*~
-
-# Vector store (can be regenerated)
-vector_store/faiss_index/
-vector_store/qdrant_data/
-
-# Logs
-logs/
-*.log
-backend.log
-nohup.out
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Testing
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
-.pytest_cache/
-.mypy_cache/
 
-# Jupyter
-.ipynb_checkpoints/
+# runtime data (database, uploads, embedded Qdrant, NiceGUI sessions)
+data_store/
+.nicegui/
+*.db
+*.db-wal
+*.db-shm
 
-# Frontend build (will be built on Vercel)
-frontend/build/
-frontend/node_modules/
+# local scratch
+.demo_data*/
+.deploycheck/
+logs/
+*.log
 
-# Temporary files
-*.tmp
-*.temp
-.cache/
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

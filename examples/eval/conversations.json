@@ -1,0 +1,47 @@
+{
+  "description": "Scripted multi-turn dialogues over examples/documents for measuring how well a real LLM drives the conversation. Each turn lists the acceptable analyzer acts and the expected routing. Run: python scripts/evaluate_conversation.py (needs a configured LLM).",
+  "dialogues": [
+    {"id": "pitfalls-then-okay", "turns": [
+      {"user": "What common pitfalls should a new backend engineer avoid?", "expect": {"acts": ["question"], "retrieval": true, "gap": false, "cites": true}},
+      {"user": "okay", "expect": {"acts": ["smalltalk"], "retrieval": false, "gap": false}},
+      {"user": "thanks!", "expect": {"acts": ["smalltalk"], "retrieval": false, "gap": false}}
+    ]},
+    {"id": "redis-follow-ups", "turns": [
+      {"user": "Why did we choose Redis instead of RabbitMQ?", "expect": {"acts": ["question"], "retrieval": true, "gap": false, "cites": true}},
+      {"user": "and what did we give up with that?", "expect": {"acts": ["question"], "retrieval": true, "gap": false, "cites": true, "standalone_contains": ["redis"]}},
+      {"user": "who decided it and when?", "expect": {"acts": ["question"], "retrieval": true, "gap": false, "standalone_contains": ["redis"]}},
+      {"user": "explain that more simply", "expect": {"acts": ["rework"], "retrieval": false, "gap": false}},
+      {"user": "where did you get that?", "expect": {"acts": ["show_sources"], "retrieval": false, "gap": false}}
+    ]},
+    {"id": "chatty-question", "turns": [
+      {"user": "thanks, but why did we pick PostgreSQL?", "expect": {"acts": ["question"], "retrieval": true, "gap": false, "cites": true, "standalone_contains": ["postgresql"]}}
+    ]},
+    {"id": "greeting-and-discovery", "turns": [
+      {"user": "hi there", "expect": {"acts": ["smalltalk"], "retrieval": false, "gap": false}},
+      {"user": "what do you have?", "expect": {"acts": ["about_knowledge_base"], "retrieval": false, "gap": false}},
+      {"user": "what can you do?", "expect": {"acts": ["about_assistant", "about_knowledge_base"], "retrieval": false, "gap": false}}
+    ]},
+    {"id": "unanswerable-then-ack", "turns": [
+      {"user": "What is the cafeteria menu on Fridays?", "expect": {"acts": ["question"], "retrieval": true, "gap": true}},
+      {"user": "okay, never mind", "expect": {"acts": ["smalltalk"], "retrieval": false, "gap": false}}
+    ]},
+    {"id": "elaborate", "turns": [
+      {"user": "What did the exit knowledge document say about caching?", "expect": {"acts": ["question"], "retrieval": true, "gap": false, "cites": true}},
+      {"user": "tell me more", "expect": {"acts": ["elaborate"], "retrieval": true, "gap": false}}
+    ]},
+    {"id": "dispute", "turns": [
+      {"user": "Why was MongoDB rejected?", "expect": {"acts": ["question"], "retrieval": true, "gap": false, "cites": true}},
+      {"user": "that's not right", "expect": {"acts": ["dispute"], "retrieval": false, "gap": false}}
+    ]},
+    {"id": "comparison", "turns": [
+      {"user": "Compare why we chose FastAPI and PostgreSQL", "expect": {"acts": ["question"], "retrieval": true, "gap": false, "cites": true}}
+    ]},
+    {"id": "vague-request", "turns": [
+      {"user": "fix it", "expect": {"acts": ["clarify", "question"], "gap": false}}
+    ]},
+    {"id": "onboarding-goal", "turns": [
+      {"user": "I'm new on the backend team. What should I know about caching?", "expect": {"acts": ["question"], "retrieval": true, "gap": false, "cites": true}},
+      {"user": "what lessons did the team learn from the retrospective?", "expect": {"acts": ["question"], "retrieval": true, "gap": false, "cites": true}}
+    ]}
+  ]
+}

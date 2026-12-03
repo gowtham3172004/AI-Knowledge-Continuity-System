@@ -1,0 +1,42 @@
+# Local stack: app + PostgreSQL + Qdrant (+ optional Ollama).
+#   cp .env.example .env          # set SECRET_KEY and an LLM provider
+#   docker compose up --build
+#   docker compose --profile ollama up --build     # also start a local Ollama server
+services:
+  app:
+    build: .
+    ports: ["8080:8080"]
+    env_file: [.env]
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql://aikcs:aikcs@postgres:5432/aikcs
+      QDRANT_URL: http://qdrant:6333
+      STORAGE_BACKEND: database        # uploaded files live in PostgreSQL -> survive container rebuilds
+      TRUST_PROXY_HEADERS: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: aikcs
+      POSTGRES_PASSWORD: aikcs
+      POSTGRES_DB: aikcs
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aikcs"]
+      interval: 5s
+      retries: 10
+  qdrant:
+    image: qdrant/qdrant:latest
+    volumes: ["qdrant:/qdrant/storage"]
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    volumes: ["ollama:/root/.ollama"]
+volumes:
+  pgdata: {}
+  qdrant: {}
+  ollama: {}

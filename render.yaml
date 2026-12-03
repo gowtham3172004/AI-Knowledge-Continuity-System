@@ -1,26 +1,22 @@
-# Render Build Configuration
-# This file tells Render how to build and run the backend
-
+# Render Blueprint. Free-tier facts and caveats: docs/DEPLOYMENT.md (verified Nov 2026; re-check before relying on them).
 services:
   - type: web
-    name: ai-knowledge-continuity-api
-    runtime: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    name: ai-kcs
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/v1/health
     envVars:
-      - key: PYTHON_VERSION
-        value: 3.12.0
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: SUPABASE_URL
-        sync: false
-      - key: SUPABASE_ANON_KEY
-        sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
-        sync: false
-      - key: LLM_PROVIDER
-        value: gemini
-      - key: GEMINI_MODEL
-        value: gemini-2.5-flash
-      - key: EMBEDDING_MODEL
-        value: sentence-transformers/all-MiniLM-L6-v2
+      - { key: APP_ENV, value: production }
+      - { key: TRUST_PROXY_HEADERS, value: "true" }
+      - { key: SECRET_KEY, generateValue: true }
+      - { key: STORAGE_BACKEND, value: database }      # Render free web services have an ephemeral filesystem
+      - { key: DATABASE_URL, sync: false }              # Neon / Supabase PostgreSQL URL
+      - { key: QDRANT_URL, sync: false }                # Qdrant Cloud free cluster URL
+      - { key: QDRANT_API_KEY, sync: false }
+      - { key: EMBEDDING_PROVIDER, value: fastembed }
+      - { key: ALLOW_PRIVATE_DB_HOSTS, value: "false" }
+      - { key: LLM_PROVIDER, value: groq }
+      - { key: GROQ_API_KEYS, sync: false }
+      - { key: GROQ_MODEL, sync: false }
+      - { key: GEMINI_API_KEY, sync: false }
+      - { key: GEMINI_MODEL, sync: false }

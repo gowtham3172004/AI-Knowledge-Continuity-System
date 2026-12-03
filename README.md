@@ -1,298 +1,68 @@
-# AI Knowledge Continuity System
+# AI Knowledge Continuity System (AI-KCS) — V2
 
-> 🧠 Enterprise RAG System with Tacit Knowledge, Decision Traceability, and Knowledge Gap Detection
+An organizational-memory platform: upload documents, connect spreadsheets and SQL databases, and ask questions in plain
+language. Answers cite their sources; tacit knowledge, decisions and knowledge gaps are extracted into structured,
+traceable records — with extracted facts kept clearly apart from AI interpretation.
 
-A production-grade AI system powered by FastAPI and LangChain that preserves organizational knowledge, extracts lessons learned, traces architectural decisions, and prevents knowledge loss through intelligent gap detection.
+**100 % Python**: FastAPI backend + NiceGUI front-end, SQLAlchemy/Alembic, LangGraph RAG workflow, Qdrant vector search,
+DuckDB analytics. (V1 — React + Streamlit + FAISS + Supabase SDK — is preserved at git tag `v1-legacy`.)
 
-## 🎯 Problem Statement
+![Dashboard](docs/screenshots/02-dashboard.png)
 
-Modern organizations suffer significant knowledge loss when experienced employees leave. Critical information exists in fragmented formats, and traditional systems fail to capture:
-- **Tacit knowledge**: Lessons learned, mistakes to avoid, unwritten expertise
-- **Decision context**: Why decisions were made, alternatives considered, trade-offs accepted
-- **Knowledge gaps**: When the system doesn't know enough to answer safely
+| | |
+|---|---|
+| ![Assistant](docs/screenshots/03-assistant.png) | ![Data analysis](docs/screenshots/05-data.png) |
+| ![Decisions](docs/screenshots/07-decisions.png) | ![Knowledge gaps](docs/screenshots/08-gaps.png) |
 
-## ✨ Three Enterprise Features
+More: [landing](docs/screenshots/01-landing.png) · [documents](docs/screenshots/04-documents.png) ·
+[knowledge](docs/screenshots/06-knowledge.png) · [analytics](docs/screenshots/09-analytics.png) ·
+[LLM settings](docs/screenshots/10-settings-llm.png) · [system health](docs/screenshots/11-system.png).
+*Screenshots were captured from a seeded demo instance whose "LLM" was `scripts/mock_llm_server.py`, an extractive
+stub (it quotes retrieved passages; it is not a language model). Real answers depend on your configured provider.*
 
-### 1. 📚 Tacit Knowledge Extraction
-- Automatically identifies and prioritizes experiential knowledge
-- Extracts insights from exit interviews, retrospectives, postmortems
-- Uses deterministic pattern matching (no LLM hallucinations)
-- 1.3x boost for tacit content in retrieval
+## What it does
 
-### 2. 📋 Decision Traceability
-- Parses Architecture Decision Records (ADRs)
-- Extracts structured metadata: ID, author, date, alternatives, trade-offs
-- Enables "Why?" queries about past decisions
-- Preserves full decision context
+| Area | Implementation (all verified by tests, see [docs/TESTING.md](docs/TESTING.md)) |
+|---|---|
+| **Conversational Q&A** | An LLM "turn analyzer" reads the real conversation history each turn and decides what you mean — a new question, a follow-up ("and what did we give up?"), "tell me more", "explain that simpler" (reworks the last answer from the same sources, no new search), "where did you get that?", small talk ("okay" never triggers a search or a bogus gap), a complaint, or a request that needs one clarifying question. Persistent memory: recent turns + a rolling summary + tracked topic and goal. Dead ends are guided, suggestions are verified answerable. Pipeline: LangGraph — understand → retrieve (dense + BM25, RRF, rerank) → evidence check (strong/partial/none, per sub-question) → streamed generation → citation verification. Unanswerable questions become knowledge gaps; 👍/👎 feedback feeds the gap dashboard. Measure it on your own model with `scripts/evaluate_conversation.py`. |
+| **Tacit knowledge** | Deterministic extraction of lessons / pitfalls / best practices / troubleshooting with **verbatim evidence quotes**; optional LLM extraction whose quotes are verified against the source (`extracted` · `ai_supported` · `ai_interpretation` labels). |
+| **Decision traceability** | ADR/RFC/meeting-note parser → structured records (context, problem, alternatives, decision, reasons, trade-offs, consequences, author, date). Missing fields are *reported*, never invented. |
+| **Knowledge gaps** | Unanswered questions, outdated documents (document date beats upload date), missing decision context, unverified assumptions, placeholders (TBD/TODO), numeric cross-document conflicts, key-person dependencies, optional LLM contradiction judge with verified quotes. No made-up confidence scores. |
+| **CSV / Excel** | Multi-sheet import, type inference, profiling, missing/duplicate/inconsistent-value detection, trend anomalies (robust z-score), DuckDB SQL, joins, query builder, NL→SQL, charts, CSV/XLSX export. **All numbers come from SQL, never from the LLM.** |
+| **Databases** | PostgreSQL, MySQL, SQLite. Read-only at three layers (SQL AST validator → read-only session → row/time limits), table allow-lists, encrypted credentials never shown to the LLM, SSRF guard, query history. |
+| **LLM gateway** | Groq (any number of keys, rotation, cool-downs, rate-limit awareness), Gemini, Ollama; retries, fallback chain, timeouts, usage/latency tracking, secret redaction. |
+| **Security** | argon2id, revocable sessions, RBAC (owner/admin/member/viewer), organization isolation, upload validation, rate limiting, audit log, prompt-injection defences. |
 
-### 3. ⚠️ Knowledge Gap Detection
-- Detects when the system lacks knowledge
-- Calculates confidence scores (0.0 - 1.0)
-- Returns safe responses instead of hallucinating
-- Logs all gaps for knowledge base improvement
-
-## 🏗️ Architecture
-
-### Backend API (FastAPI)
-```
-backend/
-├── main.py              # FastAPI app entry point
-├── api/
-│   ├── routes/          # query, ingest, health endpoints
-│   └── deps.py          # Dependency injection
-├── core/
-│   ├── config.py        # API settings
-│   ├── exceptions.py    # Typed exceptions
-│   ├── lifecycle.py     # Startup/shutdown
-│   └── logging.py       # Structured logging
-├── schemas/             # Pydantic models
-├── services/            # RAG & Ingest services
-```
-
-### Core System
-```
-├── knowledge/           # Enterprise features
-│   ├── knowledge_classifier.py  # Feature 1: Tacit detection
-│   ├── decision_parser.py       # Feature 2: ADR parsing
-│   └── gap_detector.py          # Feature 3: Gap detection
-├── rag/                 # RAG pipeline
-│   ├── qa_chain.py      # Main RAG chain
-│   ├── knowledge_retriever.py  # Knowledge-aware retrieval
-│   ├── llm.py           # LLM management
-│   └── retriever.py     # Advanced retrieval
-├── ingestion/           # Document processing
-├── vector_store/        # FAISS operations
-├── memory/              # Conversation memory
-│
-├── evaluation/             # Quality metrics
-│   ├── __init__.py
-│   └── metrics.py          # RAG evaluation
-│
-├── ui/                     # User interface
-│   ├── __init__.py
-│   └── app.py              # Streamlit application
-│
-├── main.py                 # CLI entry point
-├── requirements.txt        # Python dependencies
-├── pyproject.toml          # Project configuration
-├── .env.example            # Environment template
-└── README.md
-```
-
-## 🚀 Quick Start
-
-### 1. Installation
+## Quick start (local, no Docker)
 
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/ai-knowledge-continuity-system.git
-cd ai-knowledge-continuity-system
-
-# Create virtual environment
-# Note: Python 3.12 is recommended for local embedding support (sentence-transformers)
-python3.12 -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-
-# Install dependencies
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-pip install sentence-transformers  # Required for local embeddings
+cp .env.example .env        # set at least an LLM provider (see docs/LLM_PROVIDERS.md); SECRET_KEY auto-generates in dev
+python scripts/seed_demo.py # optional: demo org with sample documents + datasets
+python -m uvicorn app.main:get_app --factory --port 8080
+# open http://localhost:8080   (API docs: /api/v1/docs)
 ```
 
-### 2. Configuration
+With Docker: `cp .env.example .env && docker compose up --build` (PostgreSQL + Qdrant + app).
+Without any LLM key the app still works: it shows the retrieved evidence instead of a generated answer.
 
-## 🚀 Quick Start
+## Documentation
 
-### 1. Install Dependencies
+[Architecture](docs/ARCHITECTURE.md) · [Original audit & migration plan](docs/ARCHITECTURE_AUDIT.md) ·
+[Installation](docs/INSTALLATION.md) · [Configuration](docs/CONFIGURATION.md) · [LLM providers](docs/LLM_PROVIDERS.md) ·
+[Database setup](docs/DATABASE.md) · [API](docs/API.md) · [Security](docs/SECURITY.md) · [Deployment](docs/DEPLOYMENT.md) ·
+[Testing & evaluation](docs/TESTING.md) · [Limitations & roadmap](docs/LIMITATIONS.md)
 
-```bash
-# Create virtual environment
-python3 -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+## Project layout
 
-# Install requirements
-pip install -r requirements.txt
+```
+app/  main.py · config/ · core/ · security/ · models/ · database/ · schemas/ · api/ (REST) · ui/ (NiceGUI)
+      llm/ (gateway) · rag/ · retrieval/ · workflows/ (LangGraph) · ingestion/ · knowledge/ · analytics/
+      integrations/ (SQL safety, DB connect) · services/ · workers/ · evaluation/
+tests/ unit/ · integration/ · e2e/      migrations/ (Alembic)      scripts/      examples/ (documents, datasets, eval set)
 ```
 
-### 2. Configure Environment
+## License
 
-```bash
-# Copy environment template
-cp .env.example .env
-
-# Edit .env and add your API key
-# GEMINI_API_KEY=your_api_key_here
-```
-
-### 3. Add Your Documents
-
-Place organizational documents in `data/`:
-- Architecture Decision Records (ADRs)
-- Exit interviews, retrospectives
-- Meeting notes, design docs
-- PDF, TXT, MD, CSV formats supported
-
-### 4. Run Ingestion
-
-```bash
-# CLI: Process documents and create vector store
-python main.py --ingest
-
-# Or via FastAPI
-curl -X POST http://localhost:8000/api/ingest \
-  -H "X-API-Key: admin-secret-key" \
-  -H "Content-Type: application/json" \
-  -d '{"source": "directory_scan", "directory_path": "data"}'
-```
-
-### 5. Start the API Server
-
-```bash
-# Start FastAPI server
-python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
-
-# Access API docs
-open http://localhost:8000/docs
-```
-
-### 6. Query Knowledge
-
-```bash
-# Via API
-curl -X POST http://localhost:8000/api/query \
-  -H "Content-Type: application/json" \
-  -d '{"question": "What lessons were learned from the backend project?"}'
-
-# Or via CLI
-python main.py --query "What lessons were learned?"
-
-# Or launch Streamlit UI
-python main.py --ui
-```
-
-## 🔧 API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/query` | Query with knowledge features |
-| POST | `/api/query/batch` | Batch queries (max 10) |
-| POST | `/api/ingest` | Ingest documents (admin) |
-| GET | `/api/ingest/status` | Check ingestion progress |
-| GET | `/api/health` | Health check |
-| GET | `/api/health/ready` | Readiness probe |
-| GET | `/docs` | Interactive API documentation |
-
-## 📖 Usage Examples
-
-### Python API
-
-```python
-from rag.qa_chain import RAGChain
-
-# Initialize RAG chain with knowledge features
-chain = RAGChain()
-
-# Query with all features enabled
-response = chain.query(
-    question="What lessons were learned from the backend project?",
-    use_knowledge_features=True,
-    session_id="user123",
-)
-
-# Access response
-print(response.answer)
-print(f"Query Type: {response.query_type}")  # tacit, decision, general
-print(f"Confidence: {response.confidence}")
-print(f"Gap Detected: {response.knowledge_gap_detected}")
-print(f"Sources: {response.get_sources_summary()}")
-```
-
-### FastAPI Client
-
-```python
-import requests
-
-response = requests.post(
-    "http://localhost:8000/api/query",
-    json={
-        "question": "Why did we choose PostgreSQL?",
-        "role": "developer",
-        "use_knowledge_features": True
-    }
-)
-
-data = response.json()
-print(data["answer"])
-print(data["decision_trace"])  # Full decision context
-print(data["knowledge_gap"])   # Gap detection result
-```
-
-### CLI Commands
-
-```bash
-# Check system status
-python main.py --status
-
-# Ingest documents
-python main.py --ingest
-
-# Query knowledge base
-python main.py --query "What lessons were learned?"
-
-# Launch Streamlit UI
-python main.py --ui
-```
-
-3. Uncomment the local LLM code in `rag/llm.py`
-
-## 📊 Evaluation
-
-The system includes built-in evaluation metrics:
-
-```python
-from evaluation.metrics import RAGEvaluator
-
-evaluator = RAGEvaluator()
-result = evaluator.evaluate(
-    query="What is the deployment process?",
-    answer=response.answer,
-    source_documents=response.source_documents,
-)
-
-print(f"Relevance: {result.relevance_score}")
-print(f"Faithfulness: {result.faithfulness_score}")
-print(f"Overall: {result.overall_score}")
-```
-
-## 🛠️ Development
-
-```bash
-# Install dev dependencies
-pip install -e ".[dev]"
-
-# Run tests
-pytest
-
-# Format code
-black .
-ruff check .
-
-# Type checking
-mypy .
-```
-
-## 📝 License
-
-MIT License - see [LICENSE](LICENSE) for details.
-
-## 🤝 Contributing
-
-Contributions are welcome! Please read our contributing guidelines and submit pull requests.
-
-## 📧 Support
-
-For questions or issues, please open a GitHub issue or contact the maintainers.
-
----
-
-Built with ❤️ using [LangChain](https://langchain.com/) and [Streamlit](https://streamlit.io/)
-
+MIT

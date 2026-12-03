@@ -1,0 +1,23 @@
+{
+  "description": "Deterministic RAG evaluation set over examples/documents. Gold phrases must appear verbatim in the cited documents.",
+  "cases": [
+    {"id": "redis-why", "question": "Why did we choose Redis instead of RabbitMQ?", "docs": ["architecture_decisions.md"], "gold": ["sub-millisecond latency"], "keywords": ["latency"]},
+    {"id": "redis-tradeoffs", "question": "What were the trade-offs of using Redis for task coordination?", "docs": ["architecture_decisions.md"], "gold": ["does not guarantee message durability"], "keywords": ["durability"]},
+    {"id": "redis-who-when", "question": "Who made the Redis decision and when?", "docs": ["architecture_decisions.md"], "gold": ["Senior Backend Engineer", "2023-08-14"], "keywords": ["2023"]},
+    {"id": "postgres-why", "question": "Why was PostgreSQL chosen as the database?", "docs": ["technology_stack_rationale.md"], "gold": ["strong consistency guarantees"], "keywords": ["consistency"]},
+    {"id": "mongodb-reject", "question": "Why did we reject MongoDB?", "docs": ["technology_stack_rationale.md"], "gold": ["Most data had relational characteristics"], "keywords": ["relational"]},
+    {"id": "exit-pitfalls", "question": "What pitfalls did the departing engineer note about Redis caching?", "docs": ["employee_exit_knowledge.txt"], "gold": ["Forgetting cache invalidation caused stale data issues"], "keywords": ["invalidation"]},
+    {"id": "exit-advice", "question": "What should new engineers understand before adding caching?", "docs": ["employee_exit_knowledge.txt"], "gold": ["Understand data access patterns before adding caching"], "keywords": ["access patterns"]},
+    {"id": "meeting-decision", "question": "What did the backend team decide in the design discussion meeting?", "docs": ["meeting_notes_backend.txt"], "gold": ["Proceed with Redis integration"], "keywords": ["redis"]},
+    {"id": "projectx-micro", "question": "Why was a microservices architecture chosen for Project X?", "docs": ["project_x_system_design.txt"], "gold": ["independent scaling"], "keywords": ["scaling"]},
+    {"id": "projectx-limits", "question": "What are the known limitations of Project X?", "docs": ["project_x_system_design.txt"], "gold": ["operational complexity"], "keywords": ["complexity"]},
+    {"id": "retro-venv", "question": "What went wrong with the Python virtual environment and uvicorn?", "docs": ["retrospective_lessons_learned.md"], "gold": ["Uvicorn silently fell back to system Python"], "keywords": ["python"]},
+    {"id": "retro-react", "question": "Why did the New Conversation button crash in the React app?", "docs": ["retrospective_lessons_learned.md"], "gold": ["passed the MouseEvent object"], "keywords": ["mouseevent"]},
+    {"id": "retro-dims", "question": "What caused the FAISS dimension mismatch error?", "docs": ["retrospective_lessons_learned.md"], "gold": ["Dimension mismatch caused"], "keywords": ["dimension"]},
+    {"id": "guide-dims", "question": "How many dimensions do the embeddings have in the V1 system?", "docs": ["technical_guide_api_docs.md"], "gold": ["384-dimensional"], "keywords": ["384"]},
+    {"id": "unans-menu", "question": "What is the cafeteria menu on Fridays?", "answerable": false},
+    {"id": "unans-ceo", "question": "Who is the CEO of the company and what is their salary?", "answerable": false},
+    {"id": "unans-vacation", "question": "What is the employee vacation and parental leave policy?", "answerable": false},
+    {"id": "unans-marketing", "question": "What is the annual marketing budget for 2025?", "answerable": false}
+  ]
+}

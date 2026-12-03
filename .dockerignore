@@ -1,0 +1,11 @@
+.venv
+.git
+__pycache__
+*.pyc
+.env
+data_store
+.pytest_cache
+tests
+docs/screenshots
+*.db
+.nicegui
